@@ -5,7 +5,7 @@ Microsoft Entra ID (Azure AD) sign-in configuration, read from settings / .env:
     ENTRA_TENANT_ID=<directory (tenant) id>
     ENTRA_CLIENT_ID=<application (client) id>
     ENTRA_CLIENT_SECRET=<client secret value>
-    SSO_REDIRECT_URI=https://mis.example.com/sso/callback/   (optional)
+    SSO_REDIRECT_URI=https://mis.example.com/accounts/microsoft/login/callback/   (optional)
     SSO_ALLOWED_DOMAINS=infisetu.com                          (optional, comma list)
 
 Development without a Microsoft tenant:
@@ -57,7 +57,10 @@ def authority(request):
 
 
 def redirect_uri(request):
-    return getattr(settings, "SSO_REDIRECT_URI", "") or f"{base_url(request)}/sso/callback/"
+    return (
+        getattr(settings, "SSO_REDIRECT_URI", "")
+        or f"{base_url(request)}/accounts/microsoft/login/callback/"
+    )
 
 
 def endpoints(request):
