@@ -1,6 +1,6 @@
 from django.urls import path
 
-from project import comments, team
+from project import comments, team, timeline
 from project import dashboard as proj_dashboard
 from project.cbv import dashboard, project_stage, projects, tasks, timesheet
 from project.models import Project
@@ -183,6 +183,7 @@ urlpatterns = [
     ),
     path("my-hours/", team.my_project_hours, name="my-project-hours"),
     path("task-comments/<int:task_id>/", comments.task_comments, name="task-comments"),
+    path("task-timeline/<int:task_id>/", timeline.task_timeline, name="task-timeline"),
     path(
         "task-comment-delete/<int:comment_id>/",
         comments.task_comment_delete,

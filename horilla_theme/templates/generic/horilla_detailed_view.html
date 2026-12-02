@@ -37,6 +37,17 @@ against the top of an 85vh dialog instead of shrinking to fit.
   }
 </style>
 {% endif %}
+{% if autohide_scrollbar %}
+<style>
+  /* Scrollbar is invisible until the user scrolls, then fades out again. */
+  .hdv__body--autohide { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  .hdv__body--autohide.is-scrolling { scrollbar-color: #9ca3af transparent; }
+  .hdv__body--autohide::-webkit-scrollbar { width: 8px; }
+  .hdv__body--autohide::-webkit-scrollbar-track { background: transparent; }
+  .hdv__body--autohide::-webkit-scrollbar-thumb { background: transparent; border-radius: 4px; }
+  .hdv__body--autohide.is-scrolling::-webkit-scrollbar-thumb { background: #9ca3af; }
+</style>
+{% endif %}
 <div class="modal-box px-5 bg-white w-full max-w-md md:min-w-[700px] rounded-lg shadow-card p-0 transition-all duration-300 opacity-100 scale-100 max-h-[85vh] {% if sticky_chrome %}hdv--sticky{% else %}flex flex-col{% endif %}">
     <div class="p-5 hdv__inner{% if not sticky_chrome %} flex flex-col min-h-0{% endif %}" id="detailViewContainer">
         <div class="flex justify-between items-center mb-2 hdv__head">
@@ -110,7 +121,7 @@ against the top of an 85vh dialog instead of shrinking to fit.
             </div>
         {% endif %}
 
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-5 mt-5 hdv__body{% if not sticky_chrome %} overflow-y-auto flex-1 min-h-0{% endif %}">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-5 mt-5 hdv__body{% if autohide_scrollbar %} hdv__body--autohide{% endif %}{% if not sticky_chrome %} overflow-y-auto flex-1 min-h-0{% endif %}">
             {% for col in body %}
                 {% if not col.2 %}
                     <div class="col-span-1 md:col-span-{{ cols|get_item:col.1|default:6 }} mb-2 flex gap-5">
@@ -169,3 +180,18 @@ against the top of an 85vh dialog instead of shrinking to fit.
         </div>
     </div>
 </div>
+{% if autohide_scrollbar %}
+<script>
+    (function () {
+        var el = document.querySelector("#detailViewContainer .hdv__body--autohide");
+        if (!el || el.dataset.autohideBound) return;
+        el.dataset.autohideBound = "1";
+        var timer;
+        el.addEventListener("scroll", function () {
+            el.classList.add("is-scrolling");
+            clearTimeout(timer);
+            timer = setTimeout(function () { el.classList.remove("is-scrolling"); }, 1500);
+        }, { passive: true });
+    })();
+</script>
+{% endif %}

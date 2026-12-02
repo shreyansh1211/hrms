@@ -477,6 +477,7 @@ class TaskDetailView(HorillaDetailedView):
 
     model = Task
     title = _("Task Details")
+    autohide_scrollbar = True
     action_method = "detail_view_actions"
     header = {"title": "title", "subtitle": "project", "avatar": "get_avatar"}
 
@@ -496,10 +497,12 @@ class TaskDetailView(HorillaDetailedView):
             ("", "timesheet_progress_col", True),
             (get_field("document").verbose_name, "document_col", True),
             (get_field("description").verbose_name, "description"),
+            ("", "timeline_col", True),
             ("", "comments_col", True),
         ]
 
     cols = {
+        "timeline_col": 12,
         "get_managers": 12,
         "get_members": 12,
         "timesheet_progress_col": 12,

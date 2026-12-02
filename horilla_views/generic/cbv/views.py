@@ -1685,6 +1685,8 @@ class HorillaDetailedView(DetailView):
     # scrollbar sits beside the content that actually moves rather than running
     # a full-height track past whatever the block pins at its own top.
     sticky_chrome: bool = False
+    # Opt-in: hide the body scrollbar except for ~1.5s after the user scrolls.
+    autohide_scrollbar: bool = False
 
     # Set on a subclass to self-register as the related-object-link target for `model` (see related_link_registry.py).
     detail_view_url_name = None
@@ -1762,6 +1764,7 @@ class HorillaDetailedView(DetailView):
         context["action_method"] = self.action_method
         context["cols"] = self.cols
         context["sticky_chrome"] = self.sticky_chrome
+        context["autohide_scrollbar"] = self.autohide_scrollbar
 
         if instance_ids:
             prev_id, next_id = closest_numbers(instance_ids, pk)

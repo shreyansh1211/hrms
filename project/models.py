@@ -644,6 +644,15 @@ class Task(HorillaModel):
             context={"instance": self},
         )
 
+    def timeline_col(self):
+        """
+        Lazy-loaded timeline (timesheet entries) for the task detail view.
+        """
+        return render_template(
+            path="cbv/tasks/task_timeline_col.html",
+            context={"instance": self},
+        )
+
     def comments_col(self):
         """
         Lazy-loaded comment thread for the task detail view.
