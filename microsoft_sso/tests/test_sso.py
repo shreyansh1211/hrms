@@ -202,6 +202,43 @@ class SsoFlowTests(TestCase):
             oidc.find_user({"tid": "t", "email": "aarav.mehta@infisetu.com"})
 
 
+@override_settings(SSO_ENABLED=True, SSO_DEV_MOCK=True, DEBUG=True, SSO_ONLY=True)
+class SsoOnlyTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        company = make_company("InfiSetu Technologies")
+        admin = make_user("boss", is_superuser=True)
+        admin.set_password("pw-Strong-123")
+        admin.save()
+        make_employee(company=company, email="boss@infisetu.com", user=admin)
+        staff = make_user("staff1")
+        staff.set_password("pw-Strong-123")
+        staff.save()
+        make_employee(company=company, email="staff1@infisetu.com", user=staff)
+
+    def test_login_page_hides_the_password_form(self):
+        page = self.client.get("/login/")
+        self.assertContains(page, "Sign in with Microsoft")
+        self.assertNotContains(page, 'name="password"')
+
+    def test_local_flag_shows_the_break_glass_form(self):
+        page = self.client.get("/login/?local=1")
+        self.assertContains(page, 'name="password"')
+
+    def test_password_login_is_refused_for_regular_users(self):
+        self.client.post("/login/", {"username": "staff1", "password": "pw-Strong-123"})
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_superuser_break_glass_still_works(self):
+        self.client.post("/login/", {"username": "boss", "password": "pw-Strong-123"})
+        self.assertIn("_auth_user_id", self.client.session)
+
+    @override_settings(SSO_ONLY=False)
+    def test_password_login_works_when_not_sso_only(self):
+        self.client.post("/login/", {"username": "staff1", "password": "pw-Strong-123"})
+        self.assertIn("_auth_user_id", self.client.session)
+
+
 class SsoDisabledTests(TestCase):
     @override_settings(SSO_ENABLED=False)
     def test_endpoints_404_when_disabled(self):

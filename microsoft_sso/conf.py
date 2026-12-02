@@ -25,6 +25,11 @@ def enabled():
     return bool(getattr(settings, "SSO_ENABLED", False))
 
 
+def sso_only():
+    """Password login is hidden/refused (except the superuser break-glass)."""
+    return enabled() and bool(getattr(settings, "SSO_ONLY", False))
+
+
 def mock_enabled():
     return bool(settings.DEBUG and getattr(settings, "SSO_DEV_MOCK", False))
 

@@ -872,6 +872,15 @@ def login_user(request):
 
         user = authenticate(request, username=username, password=password)
 
+        # SSO-only: the password form is hidden, and the endpoint refuses
+        # passwords too (a hidden form is not a control). Superusers keep a
+        # break-glass login for when Microsoft is unreachable.
+        if user and not user.is_superuser:
+            from microsoft_sso import conf as sso_conf
+
+            if sso_conf.sso_only() and not initialize_database_condition():
+                user = None
+
         if not user:
             # One message for every failure mode. Distinguishing "blocked" from
             # "invalid" told an unauthenticated caller which usernames exist,

@@ -129,6 +129,7 @@
                 <p class="mb-5 text-center text-sm text-color-600">
                     {% trans "Please login to access the dashboard." %}
                 </p>
+                {% if not sso_only or initialize_database or request.GET.local %}
                 <form method="post" class="oh-form-group">
                     {% csrf_token %}
                     <div class="mb-3">
@@ -183,10 +184,13 @@
                         <img src='{% static "horilla_theme/assets/icons/sign.svg" %}' alt=""> {% trans "Sign In" %}
                     </button>
                 </form>
+                {% endif %}
                 {% if sso_enabled and not initialize_database %}
+                    {% if not sso_only or request.GET.local %}
                     <div class="flex items-center gap-3 my-4 text-xs text-color-600">
                         <span class="flex-1 border-t border-dark-50"></span>{% trans "or" %}<span class="flex-1 border-t border-dark-50"></span>
                     </div>
+                    {% endif %}
                     <a
                         href="{% url 'sso-login' %}"
                         class="p-3 w-full flex gap-3 justify-center items-center rounded-md border border-dark-50 text-sm font-semibold text-[#132238] hover:bg-[#f4fafc] [transition:.3s]"

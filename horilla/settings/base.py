@@ -641,6 +641,8 @@ ENTRA_CLIENT_SECRET = env("ENTRA_CLIENT_SECRET", default="")
 SSO_AUTHORITY = env("SSO_AUTHORITY", default="")
 SSO_REDIRECT_URI = env("SSO_REDIRECT_URI", default="")
 SSO_ALLOWED_DOMAINS = env("SSO_ALLOWED_DOMAINS", default="")
+# Hide the password form; only Microsoft sign-in (superusers keep /login/?local=1).
+SSO_ONLY = env.bool("SSO_ONLY", default=False)
 
 # ========================================
 # ACTIVITY TRACKER (Infi Time Manager) -- see activity_tracker/client.py
