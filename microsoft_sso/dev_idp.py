@@ -97,6 +97,7 @@ def token(request, tenant):
             "iss": f"{conf.base_url(request)}/dev-idp/{conf.MOCK_TENANT}/v2.0",
             "aud": conf.MOCK_CLIENT_ID,
             "sub": hashlib.sha1(data["email"].encode()).hexdigest(),
+            "oid": hashlib.sha1(("oid:" + data["email"]).encode()).hexdigest(),
             "tid": conf.MOCK_TENANT,
             "iat": now,
             "exp": now + 600,

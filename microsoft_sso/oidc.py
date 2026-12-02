@@ -144,15 +144,61 @@ def email_from_claims(claims):
     return value.strip().lower()
 
 
-def find_user(email):
-    """The active user whose employee record carries this e-mail, else raise."""
+def _employee_for_user(user):
     from employee.models import Employee
+
+    return Employee.objects.filter(employee_user_id=user).first()
+
+
+def _is_active(user):
+    employee = _employee_for_user(user)
+    return bool(user and user.is_active and employee and employee.is_active)
+
+
+def find_user(claims):
+    """
+    Resolve the verified ID-token claims to a Horilla user, else raise.
+
+    1. A linked (tenant, oid) wins; the e-mail is not consulted, so a changed
+       UPN/e-mail keeps working.
+    2. Otherwise the e-mail must match an employee, and that user is linked to
+       the oid on first sign-in. A user already linked to a different oid is
+       refused, so an e-mail cannot be re-pointed at someone else's account.
+    """
+    from django.db import transaction
+    from django.utils import timezone
+    from django.db.models import Q
+
+    from employee.models import Employee
+    from microsoft_sso.models import SsoIdentity
+
+    email = email_from_claims(claims)
+    oid = str(claims.get("oid") or "").strip().lower()
+    tid = str(claims.get("tid") or conf.tenant()).strip().lower()
+
+    if not oid and not conf.mock_enabled():
+        raise SsoError("Microsoft did not return an object ID (oid) for this account.")
+
+    domains = conf.allowed_domains()
+    if domains and email and email.rsplit("@", 1)[-1] not in domains:
+        raise SsoError("This e-mail domain is not allowed to sign in here.")
+
+    if oid:
+        identity = (
+            SsoIdentity.objects.filter(tenant_id=tid, oid=oid)
+            .select_related("user")
+            .first()
+        )
+        if identity:
+            if not _is_active(identity.user):
+                raise SsoError("This account is inactive. Contact HR.")
+            SsoIdentity.objects.filter(pk=identity.pk).update(
+                last_login_at=timezone.now()
+            )
+            return identity.user
 
     if not email or "@" not in email:
         raise SsoError("Microsoft did not return an e-mail address for this account.")
-    domains = conf.allowed_domains()
-    if domains and email.rsplit("@", 1)[1] not in domains:
-        raise SsoError("This e-mail domain is not allowed to sign in here.")
     employee = (
         Employee.objects.filter(
             Q(email__iexact=email) | Q(employee_work_info__email__iexact=email)
@@ -166,4 +212,24 @@ def find_user(email):
             f"No active Infisetu MIS account matches {email}. "
             "Ask HR to add this e-mail to your employee profile."
         )
+    if oid:
+        with transaction.atomic():
+            existing = SsoIdentity.objects.select_for_update().filter(user=user).first()
+            if existing and (existing.oid != oid or existing.tenant_id != tid):
+                raise SsoError(
+                    "This Infisetu MIS account is already linked to a different "
+                    "Microsoft account. Contact HR."
+                )
+            if not existing:
+                SsoIdentity.objects.create(
+                    user=user,
+                    tenant_id=tid,
+                    oid=oid,
+                    email_at_link=email,
+                    last_login_at=timezone.now(),
+                )
+            else:
+                SsoIdentity.objects.filter(pk=existing.pk).update(
+                    last_login_at=timezone.now()
+                )
     return user

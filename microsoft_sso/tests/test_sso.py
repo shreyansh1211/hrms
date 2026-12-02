@@ -144,6 +144,63 @@ class SsoFlowTests(TestCase):
         response = self.client.get(_path(callback))
         self.assertRedirects(response, "/", fetch_redirect_response=False)
 
+    # -- oid mapping --------------------------------------------------------------
+    def _sign_in(self, email):
+        authorize, params = self.begin()
+        callback = self.pick(authorize, params, email)
+        self.client.get(_path(callback))
+
+    def test_first_login_links_the_oid(self):
+        from microsoft_sso.models import SsoIdentity
+
+        self._sign_in("aarav.mehta@infisetu.com")
+        identity = SsoIdentity.objects.get(user=self.user)
+        self.assertTrue(identity.oid)
+        self.assertEqual(identity.email_at_link, "aarav.mehta@infisetu.com")
+
+    def test_linked_oid_survives_an_email_change(self):
+        from microsoft_sso.models import SsoIdentity
+
+        self._sign_in("aarav.mehta@infisetu.com")
+        oid = SsoIdentity.objects.get(user=self.user).oid
+        self.client.logout()
+        claims = {"oid": oid, "tid": "dev-tenant", "email": "renamed@infisetu.com"}
+        self.assertEqual(oidc.find_user(claims).pk, self.user.pk)
+
+    def test_email_cannot_be_repointed_at_a_linked_account(self):
+        from microsoft_sso.models import SsoIdentity
+
+        self._sign_in("aarav.mehta@infisetu.com")
+        claims = {
+            "oid": "some-other-oid",
+            "tid": "dev-tenant",
+            "email": "aarav.mehta@infisetu.com",
+        }
+        with self.assertRaises(oidc.SsoError):
+            oidc.find_user(claims)
+        self.assertEqual(SsoIdentity.objects.filter(user=self.user).count(), 1)
+
+    def test_unknown_oid_with_unknown_email_is_refused(self):
+        with self.assertRaises(oidc.SsoError):
+            oidc.find_user(
+                {"oid": "x", "tid": "dev-tenant", "email": "stranger@infisetu.com"}
+            )
+
+    def test_inactive_user_with_linked_oid_is_refused(self):
+        from microsoft_sso.models import SsoIdentity
+
+        self._sign_in("aarav.mehta@infisetu.com")
+        oid = SsoIdentity.objects.get(user=self.user).oid
+        self.user.is_active = False
+        self.user.save()
+        with self.assertRaises(oidc.SsoError):
+            oidc.find_user({"oid": oid, "tid": "dev-tenant", "email": "x@infisetu.com"})
+
+    @override_settings(SSO_DEV_MOCK=False)
+    def test_real_tenant_requires_an_oid(self):
+        with self.assertRaises(oidc.SsoError):
+            oidc.find_user({"tid": "t", "email": "aarav.mehta@infisetu.com"})
+
 
 class SsoDisabledTests(TestCase):
     @override_settings(SSO_ENABLED=False)

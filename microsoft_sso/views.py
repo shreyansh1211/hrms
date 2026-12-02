@@ -29,7 +29,7 @@ def sso_callback(request):
         raise Http404
     try:
         claims = oidc.finish(request)
-        user = oidc.find_user(oidc.email_from_claims(claims))
+        user = oidc.find_user(claims)
     except oidc.SsoError as exc:
         messages.error(request, str(exc))
         return redirect("/login/")
